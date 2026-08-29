@@ -1,10 +1,22 @@
 from pydantic import BaseModel, Field, EmailStr
-from typing import List, Optional, Any
+from typing import List, Optional, Any, Dict
 from datetime import datetime
 
 class LoginRequest(BaseModel):
     email: str
     password: str
+
+class ProfileUpdateSchema(BaseModel):
+    name: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    vehicle_make: Optional[str] = None
+    vehicle_model: Optional[str] = None
+    vehicle_plate: Optional[str] = None
+
+class PasswordChangeSchema(BaseModel):
+    current_password: str
+    new_password: str
 
 class DriverProfileSchema(BaseModel):
     id: str
@@ -84,6 +96,7 @@ class DriverAdviceRequest(BaseModel):
     weather: Optional[str] = "Clear"
     time_of_day: Optional[str] = "18:00"
     query: Optional[str] = None
+    history: Optional[List[Dict[str, Any]]] = Field(default_factory=list)
 
 class DataChip(BaseModel):
     label: str
@@ -97,6 +110,8 @@ class DriverAdviceResponse(BaseModel):
     reasoning_chips: List[DataChip] = []
     estimated_travel_time: Optional[str] = "14m 30s"
     surge_multiplier: Optional[float] = 1.4
+    has_card: Optional[bool] = False
+    status: Optional[str] = "success"
 
 class ForecastPoint(BaseModel):
     hour: str

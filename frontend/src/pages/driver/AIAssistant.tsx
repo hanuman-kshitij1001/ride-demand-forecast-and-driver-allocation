@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, Paper, Typography, IconButton, Avatar, Divider } from '@mui/material';
+import { Box, Typography, IconButton, Avatar, Tooltip, Divider, Button } from '@mui/material';
 import SmartToyOutlinedIcon from '@mui/icons-material/SmartToyOutlined';
-import HistoryIcon from '@mui/icons-material/History';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
+import DeleteSweepOutlinedIcon from '@mui/icons-material/DeleteSweepOutlined';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { PageShell } from '../../components/layout/PageShell';
 import { VELOUR_TOKENS } from '../../theme/palette';
 import { ROUTES } from '../../routes/routes';
@@ -12,45 +12,82 @@ import { ChatMessageStream, ChatMessage } from '../../components/assistant/ChatM
 import { QuickActionChips } from '../../components/assistant/QuickActionChips';
 import { AssistantInputBar } from '../../components/assistant/AssistantInputBar';
 
+const INITIAL_WELCOME_MSG: ChatMessage = {
+  id: 'm-init',
+  sender: 'ai',
+  text: "Ask me about demand, positioning, forecasts, trips, or your shift.",
+  timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+  statusTag: 'Live intelligence connected',
+};
+
 export const AIAssistant: React.FC = () => {
   const navigate = useNavigate();
   const adviceMutation = useDriverAdviceMutation();
 
   const [inputQuery, setInputQuery] = useState('');
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'm-init',
-      sender: 'ai',
-      text: "Hello! I am your AI Dispatch Assistant. Ask me for real-time dispatch advice, pickup optimization, or surge queries.",
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_WELCOME_MSG]);
+  const [lastQuery, setLastQuery] = useState<string>('');
+
+  const handleClearChat = () => {
+    setMessages([
+      {
+        ...INITIAL_WELCOME_MSG,
+        id: `m-reset-${Date.now()}`,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      },
+    ]);
+  };
 
   const handleSend = (textToSend?: string) => {
     const query = textToSend || inputQuery;
     if (!query.trim() || adviceMutation.isPending) return;
 
+    setLastQuery(query);
+
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       sender: 'user',
       text: query,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
     setMessages((prev) => [...prev, userMsg]);
     setInputQuery('');
 
+    // Extract recent history format
+    const historyPayload = messages
+      .filter((m) => m.id !== 'm-init')
+      .slice(-6)
+      .map((m) => ({
+        role: m.sender === 'user' ? 'user' : 'assistant',
+        text: m.text,
+      }));
+
     adviceMutation.mutate(
-      { query },
+      { query, history: historyPayload },
       {
-        onSuccess: (data) => {
+        onSuccess: (data: any) => {
+          const suggestedArea = data.suggested_area || '';
+          const narrativeText = data.reason || 'I am ready to assist with your shift.';
+          const shouldShowCard = Boolean(data.has_card && suggestedArea);
+
           const aiMsg: ChatMessage = {
             id: `ai-${Date.now()}`,
             sender: 'ai',
-            text: (data.recommendation ? `${data.recommendation} ` : '') + (data.reason || ''),
-            analysis: data.reasoning_chips?.[0] ? {
-              demandForecast: data.reasoning_chips[0]?.value,
-              historicalAvg: data.reasoning_chips[1]?.value,
-              distance: data.reasoning_chips[2]?.value,
-            } : undefined,
+            text: narrativeText,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            card: shouldShowCard
+              ? {
+                  category: data.recommendation || 'POSITIONING GUIDANCE',
+                  suggestedArea: suggestedArea,
+                  insight: `Live spatial demand in ${suggestedArea} is currently elevated.`,
+                  recommendation: `Target ${suggestedArea} for higher trip volume and shorter idle times.`,
+                  confidence: data.confidence ? Math.round(data.confidence * 100) : 95,
+                  actionText: 'View on Live Map',
+                }
+              : undefined,
+            statusTag: data.status === 'service_offline' ? 'Service status offline' : 'Live intelligence • Connected',
+            isError: data.status === 'service_offline',
           };
           setMessages((prev) => [...prev, aiMsg]);
         },
@@ -58,7 +95,10 @@ export const AIAssistant: React.FC = () => {
           const errorMsg: ChatMessage = {
             id: `ai-err-${Date.now()}`,
             sender: 'ai',
-            text: 'AI Dispatch Assistant service unavailable. Please verify backend microservice connectivity.',
+            text: "I couldn't reach the AI service right now.",
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            isError: true,
+            statusTag: 'Service status offline',
           };
           setMessages((prev) => [...prev, errorMsg]);
         },
@@ -67,79 +107,132 @@ export const AIAssistant: React.FC = () => {
   };
 
   return (
-    <PageShell title="AI Assistant" hideHeader={true}>
+    <PageShell title="AI Copilot" hideHeader={true}>
       <Box
         sx={{
-          minHeight: '100vh',
-          backgroundColor: VELOUR_TOKENS.bgBase,
+          height: '100%',
+          width: '100%',
           display: 'flex',
-          alignItems: 'center',
-          justify: 'center',
-          p: { xs: 2, md: 4 },
+          flexDirection: 'column',
+          backgroundColor: VELOUR_TOKENS.bgSurface1,
+          border: `1px solid ${VELOUR_TOKENS.borderSubtle}`,
+          borderRadius: { xs: 2, md: 3 },
+          overflow: 'hidden',
+          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
         }}
       >
-        <Paper
+        {/* Production AI Header Bar */}
+        <Box
           sx={{
-            width: '100%',
-            maxWidth: 840,
-            borderRadius: 4,
-            backgroundColor: VELOUR_TOKENS.bgSurface1,
-            borderColor: VELOUR_TOKENS.borderSubtle,
+            px: { xs: 2, md: 3 },
+            py: 1.5,
+            borderBottom: `1px solid ${VELOUR_TOKENS.borderSubtle}`,
+            backgroundColor: 'rgba(20, 20, 32, 0.95)',
             display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-            boxShadow: '0 16px 40px rgba(0,0,0,0.6)',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexShrink: 0,
           }}
         >
-          {/* Header Bar */}
-          <Box
-            sx={{
-              p: '16px 24px',
-              borderBottom: `1px solid ${VELOUR_TOKENS.borderSubtle}`,
-              display: 'flex',
-              alignItems: 'center',
-              justify: 'space-between',
-            }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <Avatar sx={{ backgroundColor: 'rgba(196, 181, 253, 0.15)', color: VELOUR_TOKENS.accentLavender, width: 36, height: 36 }}>
-                <SmartToyOutlinedIcon fontSize="small" />
-              </Avatar>
-              <Box>
-                <Typography variant="subtitle1" sx={{ fontWeight: 700, fontSize: 16, color: '#FFF', lineHeight: 1.2 }}>
-                  AI Command
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <Avatar
+              sx={{
+                background: 'linear-gradient(135deg, rgba(0, 217, 192, 0.2) 0%, rgba(124, 58, 237, 0.2) 100%)',
+                color: VELOUR_TOKENS.accentTeal,
+                border: '1px solid rgba(0, 217, 192, 0.4)',
+                width: 38,
+                height: 38,
+              }}
+            >
+              <SmartToyOutlinedIcon fontSize="small" />
+            </Avatar>
+            <Box>
+              <Typography variant="subtitle1" sx={{ fontWeight: 800, fontSize: 16, color: '#FFF', lineHeight: 1.2 }}>
+                AI Driver Copilot
+              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8, mt: 0.2 }}>
+                <Box
+                  sx={{
+                    width: 7,
+                    height: 7,
+                    borderRadius: '50%',
+                    backgroundColor: VELOUR_TOKENS.accentTeal,
+                    boxShadow: '0 0 8px #00D9C0',
+                  }}
+                />
+                <Typography variant="caption" sx={{ color: VELOUR_TOKENS.textSecondary, fontSize: 11.5, fontWeight: 500 }}>
+                  Live Intelligence Active
                 </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
-                  <Box sx={{ width: 6, height: 6, borderRadius: '50%', backgroundColor: VELOUR_TOKENS.accentTeal }} />
-                  <Typography variant="caption" sx={{ color: VELOUR_TOKENS.textSecondary, fontSize: 12 }}>
-                    System optimal
-                  </Typography>
-                </Box>
               </Box>
-            </Box>
-
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <IconButton size="small" sx={{ color: VELOUR_TOKENS.textSecondary }}>
-                <HistoryIcon fontSize="small" />
-              </IconButton>
-              <IconButton size="small" sx={{ color: VELOUR_TOKENS.textSecondary }}>
-                <MoreVertIcon fontSize="small" />
-              </IconButton>
             </Box>
           </Box>
 
-          {/* Chat Timeline Stream */}
+          {/* Header Right Actions */}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Tooltip title="Clear Chat History">
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={handleClearChat}
+                startIcon={<DeleteSweepOutlinedIcon sx={{ fontSize: 16 }} />}
+                sx={{
+                  borderColor: VELOUR_TOKENS.borderSubtle,
+                  color: VELOUR_TOKENS.textSecondary,
+                  fontSize: 12,
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  py: 0.4,
+                  px: 1.2,
+                  borderRadius: 2,
+                  '&:hover': {
+                    borderColor: VELOUR_TOKENS.accentLavender,
+                    color: VELOUR_TOKENS.accentLavender,
+                    backgroundColor: 'rgba(168, 85, 247, 0.08)',
+                  },
+                }}
+              >
+                Clear Chat
+              </Button>
+            </Tooltip>
+
+            <Tooltip title="Return to Driver Dashboard">
+              <IconButton
+                size="small"
+                onClick={() => navigate(ROUTES.DRIVER.DASHBOARD)}
+                sx={{ color: VELOUR_TOKENS.textSecondary }}
+              >
+                <ArrowBackIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          </Box>
+        </Box>
+
+        {/* Conversation Timeline Stream - Takes available space & scrolls */}
+        <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', width: '100%', overflow: 'hidden' }}>
           <ChatMessageStream
             messages={messages}
             isLoading={adviceMutation.isPending}
-            onNavigateToMap={() => navigate(ROUTES.USER.LIVE_MAP)}
+            onNavigateToMap={() => navigate(ROUTES.DRIVER.DEMAND)}
+            onRetry={() => handleSend(lastQuery)}
+            onSelectQuery={(q) => handleSend(q)}
           />
+        </Box>
 
-          <Divider sx={{ borderColor: VELOUR_TOKENS.borderSubtle }} />
+        <Divider sx={{ borderColor: VELOUR_TOKENS.borderSubtle, flexShrink: 0 }} />
 
-          {/* Quick Action Suggestion Chips & Input */}
-          <Box sx={{ p: 2.5, backgroundColor: VELOUR_TOKENS.bgSurface1 }}>
-            <QuickActionChips onSelectQuery={(query) => handleSend(query)} />
+        {/* Quick Action Commands & Modern Input Bar */}
+        <Box
+          sx={{
+            p: { xs: 2, md: 2.5 },
+            backgroundColor: VELOUR_TOKENS.bgSurface1,
+            flexShrink: 0,
+          }}
+        >
+          <Box sx={{ maxWidth: 960, mx: 'auto', width: '100%' }}>
+            <QuickActionChips
+              onSelectQuery={(query) => handleSend(query)}
+              disabled={adviceMutation.isPending}
+            />
             <AssistantInputBar
               inputQuery={inputQuery}
               onChangeQuery={setInputQuery}
@@ -147,7 +240,7 @@ export const AIAssistant: React.FC = () => {
               isDisabled={adviceMutation.isPending}
             />
           </Box>
-        </Paper>
+        </Box>
       </Box>
     </PageShell>
   );

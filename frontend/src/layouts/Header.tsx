@@ -34,6 +34,8 @@ import { UserRole } from '../auth/roles';
 import { ROUTES } from '../routes/routes';
 import { HEADER_HEIGHT } from './Sidebar';
 
+import { APP_ENV } from '../config/envConfig';
+
 interface HeaderProps {
   title?: string;
   onMenuClick?: () => void;
@@ -44,7 +46,6 @@ export const Header: React.FC<HeaderProps> = ({ title, onMenuClick }) => {
   const location = useLocation();
   const { user, role, logout } = useAuth();
   const isAdminRole = role === UserRole.ADMIN;
-  const [isOnline, setIsOnline] = useState<boolean>(true);
   const [timeStr, setTimeStr] = useState<string>('');
   const [profileAnchor, setProfileAnchor] = useState<null | HTMLElement>(null);
   const [notifAnchor, setNotifAnchor] = useState<null | HTMLElement>(null);
@@ -95,11 +96,10 @@ export const Header: React.FC<HeaderProps> = ({ title, onMenuClick }) => {
     {
       id: 1,
       title: isAdminRole ? 'Fleet Telemetry Active' : 'System Telemetry Active',
-      desc: isAdminRole ? 'XGBoost V3 model processing live inference requests.' : 'XGBoost V3 Trip Duration model operational.',
+      desc: isAdminRole ? 'Trip Duration Intelligence service processing live inference requests.' : 'Trip Duration Intelligence service operational.',
       time: '2 mins ago',
       icon: <TrendingUpIcon sx={{ color: VELOUR_TOKENS.accentTeal, fontSize: 18 }} />,
     },
-
     {
       id: 2,
       title: isAdminRole ? 'Weekly Fleet Revenue' : 'Weekly Payout Processed',
@@ -132,17 +132,20 @@ export const Header: React.FC<HeaderProps> = ({ title, onMenuClick }) => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        px: { xs: 2, md: 3 },
+        px: { xs: 1.5, sm: 2, md: 3 },
         borderBottom: `1px solid ${VELOUR_TOKENS.borderSubtle}`,
         backgroundColor: VELOUR_TOKENS.bgSurface1,
         position: 'sticky',
         top: 0,
         zIndex: (theme) => theme.zIndex.drawer + 1,
         boxSizing: 'border-box',
+        width: '100%',
+        maxWidth: '100%',
+        minWidth: 0,
       }}
     >
-      {/* Left: Mobile Drawer Trigger & Page Title */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, height: '100%' }}>
+      {/* LEFT: Application Identity, Page Title & Network Badge */}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, height: '100%', minWidth: 0, overflow: 'hidden' }}>
         <IconButton
           color="inherit"
           aria-label="open drawer"
@@ -151,82 +154,97 @@ export const Header: React.FC<HeaderProps> = ({ title, onMenuClick }) => {
           sx={{
             display: { md: 'none' },
             color: VELOUR_TOKENS.textPrimary,
+            p: 0.8,
+            flexShrink: 0,
             '&:hover': { backgroundColor: 'rgba(255, 255, 255, 0.05)' },
           }}
         >
-          <MenuIcon />
+          <MenuIcon fontSize="small" />
         </IconButton>
 
         <Typography
           variant="h6"
+          noWrap
           sx={{
-            fontSize: { xs: 16, sm: 18 },
+            fontSize: { xs: 14, sm: 16, md: 18 },
             fontWeight: 700,
             color: VELOUR_TOKENS.textPrimary,
             letterSpacing: '-0.01em',
             lineHeight: 1,
-            display: 'flex',
-            alignItems: 'center',
+            display: 'block',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            minWidth: 0,
           }}
         >
           {displayTitle}
         </Typography>
 
-        {/* Fleet Network Badge */}
+        {/* Network Badge & Demo Environment Indicator */}
         <Chip
-          label="NYC METRO NETWORK"
+          label={isAdminRole ? 'NOC CONTROL CENTER' : 'NYC METRO NETWORK'}
           size="small"
           sx={{
             display: { xs: 'none', sm: 'inline-flex' },
             alignItems: 'center',
-            backgroundColor: 'rgba(0, 217, 192, 0.08)',
-            color: VELOUR_TOKENS.accentTeal,
-            border: `1px solid rgba(0, 217, 192, 0.2)`,
+            backgroundColor: isAdminRole ? 'rgba(124, 58, 237, 0.08)' : 'rgba(0, 217, 192, 0.08)',
+            color: isAdminRole ? VELOUR_TOKENS.accentLavender : VELOUR_TOKENS.accentTeal,
+            border: `1px solid ${isAdminRole ? 'rgba(124, 58, 237, 0.25)' : 'rgba(0, 217, 192, 0.25)'}`,
             fontSize: 10,
             fontWeight: 700,
             letterSpacing: '0.04em',
             height: 24,
+            flexShrink: 0,
+          }}
+        />
+
+        <Chip
+          label={APP_ENV.labels.environmentBadge}
+          size="small"
+          sx={{
+            display: { xs: 'none', md: 'inline-flex' },
+            alignItems: 'center',
+            backgroundColor: 'rgba(234, 179, 8, 0.1)',
+            color: VELOUR_TOKENS.accentGold,
+            border: '1px solid rgba(234, 179, 8, 0.3)',
+            fontSize: 9.5,
+            fontWeight: 700,
+            letterSpacing: '0.05em',
+            height: 24,
+            flexShrink: 0,
           }}
         />
       </Box>
 
-      {/* Right: Telemetry Status, Notifications & Dynamic Profile Badge */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 1.5 }, height: '100%' }}>
-        {/* Dynamic Online Staging Status Toggle */}
+      {/* RIGHT: Telemetry Status, Notifications, Driver Profile & Clock */}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 1.5 }, height: '100%', flexShrink: 0 }}>
+        {/* System Telemetry Active Status Chip */}
         <Chip
           icon={
             <FiberManualRecordIcon
               sx={{
-                fontSize: '10px !important',
-                color: isOnline ? `${VELOUR_TOKENS.accentTeal} !important` : '#8E8C9A !important',
+                fontSize: '9px !important',
+                color: `${VELOUR_TOKENS.accentTeal} !important`,
               }}
             />
           }
-          label={
-            isAdminRole
-              ? isOnline ? 'NOC ACTIVE' : 'NOC MONITORING'
-              : isOnline ? 'ONLINE (STAGING)' : 'OFFLINE'
-          }
-          onClick={() => setIsOnline(!isOnline)}
+          label={isAdminRole ? 'NOC ACTIVE' : APP_ENV.labels.environmentShort}
           size="small"
           sx={{
-            backgroundColor: isOnline ? 'rgba(0, 217, 192, 0.1)' : 'rgba(255, 255, 255, 0.04)',
-            color: isOnline ? VELOUR_TOKENS.accentTeal : VELOUR_TOKENS.textSecondary,
-            border: `1px solid ${isOnline ? 'rgba(0, 217, 192, 0.3)' : VELOUR_TOKENS.borderSubtle}`,
-            fontSize: 10.5,
+            backgroundColor: 'rgba(0, 217, 192, 0.08)',
+            color: VELOUR_TOKENS.accentTeal,
+            border: '1px solid rgba(0, 217, 192, 0.25)',
+            fontSize: 10,
             fontWeight: 700,
             letterSpacing: '0.04em',
-            cursor: 'pointer',
-            height: 30,
+            height: 26,
             px: 0.5,
-            transition: 'all 0.2s ease',
-            '&:hover': {
-              backgroundColor: isOnline ? 'rgba(0, 217, 192, 0.18)' : 'rgba(255, 255, 255, 0.08)',
-            },
+            flexShrink: 0,
           }}
         />
 
-        {/* Notifications Popover Trigger */}
+        {/* Notifications Trigger */}
         <IconButton
           onClick={(e) => setNotifAnchor(e.currentTarget)}
           sx={{
@@ -235,11 +253,12 @@ export const Header: React.FC<HeaderProps> = ({ title, onMenuClick }) => {
             backgroundColor: 'rgba(255, 255, 255, 0.02)',
             borderRadius: '8px',
             p: 0,
-            width: 36,
-            height: 36,
+            width: 34,
+            height: 34,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
+            flexShrink: 0,
             '&:hover': {
               color: VELOUR_TOKENS.textPrimary,
               backgroundColor: 'rgba(255, 255, 255, 0.06)',
@@ -258,7 +277,7 @@ export const Header: React.FC<HeaderProps> = ({ title, onMenuClick }) => {
           </Badge>
         </IconButton>
 
-        {/* Notifications Dropdown Panel */}
+        {/* Notifications Popover Dropdown */}
         <Popover
           open={Boolean(notifAnchor)}
           anchorEl={notifAnchor}
@@ -313,7 +332,7 @@ export const Header: React.FC<HeaderProps> = ({ title, onMenuClick }) => {
           </List>
         </Popover>
 
-        {/* Profile Pill & Dropdown Trigger */}
+        {/* Profile Pill Trigger */}
         <Box
           onClick={(e) => setProfileAnchor(e.currentTarget)}
           sx={{
@@ -322,12 +341,13 @@ export const Header: React.FC<HeaderProps> = ({ title, onMenuClick }) => {
             gap: 1,
             px: 1.2,
             py: 0.5,
-            height: 40,
+            height: 36,
             boxSizing: 'border-box',
-            borderRadius: '10px',
+            borderRadius: '9px',
             border: `1px solid ${isAdminRole ? 'rgba(0, 217, 192, 0.3)' : VELOUR_TOKENS.borderSubtle}`,
             backgroundColor: isAdminRole ? 'rgba(0, 217, 192, 0.04)' : 'rgba(255, 255, 255, 0.02)',
             cursor: 'pointer',
+            flexShrink: 0,
             transition: 'all 0.2s ease',
             '&:hover': {
               backgroundColor: isAdminRole ? 'rgba(0, 217, 192, 0.08)' : 'rgba(255, 255, 255, 0.06)',
@@ -338,8 +358,8 @@ export const Header: React.FC<HeaderProps> = ({ title, onMenuClick }) => {
             src={user?.avatar}
             alt={user?.name || 'User'}
             sx={{
-              width: 30,
-              height: 30,
+              width: 26,
+              height: 26,
               border: `1.5px solid ${isAdminRole ? VELOUR_TOKENS.accentTeal : VELOUR_TOKENS.accentPrimary}`,
             }}
           />
@@ -347,27 +367,27 @@ export const Header: React.FC<HeaderProps> = ({ title, onMenuClick }) => {
             <Typography
               variant="subtitle2"
               sx={{
-                fontSize: 12.5,
+                fontSize: 12,
                 fontWeight: 700,
                 color: VELOUR_TOKENS.textPrimary,
                 lineHeight: 1.1,
               }}
             >
-              {user?.name || (isAdminRole ? 'Ride AI Administrator' : 'Driver Account')}
+              {user?.name || (isAdminRole ? 'Ride AI Administrator' : 'Demo Driver')}
             </Typography>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
               <Typography
                 variant="caption"
                 sx={{
-                  fontSize: 10,
+                  fontSize: 9.5,
                   color: isAdminRole ? VELOUR_TOKENS.accentTeal : VELOUR_TOKENS.accentGold,
                   fontWeight: 600,
                   lineHeight: 1,
                 }}
               >
-                {isAdminRole ? (user?.badge || 'Fleet Ops Director') : (user?.badge || 'Active Driver')}
+                {isAdminRole ? (user?.badge || 'Fleet Director') : (user?.badge || 'Demo Profile')}
               </Typography>
-              {!isAdminRole && (user?.rating !== undefined) && (
+              {!isAdminRole && (
                 <Typography
                   variant="caption"
                   sx={{
@@ -377,7 +397,7 @@ export const Header: React.FC<HeaderProps> = ({ title, onMenuClick }) => {
                     lineHeight: 1,
                   }}
                 >
-                  • ★ {user.rating}
+                  • ★ {user?.rating ?? 5.0}
                 </Typography>
               )}
             </Box>
@@ -385,7 +405,7 @@ export const Header: React.FC<HeaderProps> = ({ title, onMenuClick }) => {
           <KeyboardArrowDownIcon sx={{ fontSize: 16, color: VELOUR_TOKENS.textSecondary }} />
         </Box>
 
-        {/* Profile Menu Dropdown */}
+        {/* Profile Dropdown Menu */}
         <Menu
           anchorEl={profileAnchor}
           open={Boolean(profileAnchor)}
@@ -421,7 +441,7 @@ export const Header: React.FC<HeaderProps> = ({ title, onMenuClick }) => {
               SIGNED IN AS ({user?.role || (isAdminRole ? 'ADMIN' : 'DRIVER')})
             </Typography>
             <Typography variant="body2" sx={{ fontWeight: 700, color: VELOUR_TOKENS.textPrimary, fontSize: 13 }}>
-              {user?.email || (isAdminRole ? 'admin@rideai.nyc' : 'driver@rideai.nyc')}
+              {user?.email || (isAdminRole ? 'admin@rideai.local' : 'demo.driver@rideai.local')}
             </Typography>
           </Box>
 
@@ -477,22 +497,23 @@ export const Header: React.FC<HeaderProps> = ({ title, onMenuClick }) => {
           </MenuItem>
         </Menu>
 
-        {/* Live Clock (EST) */}
+        {/* Live Monospace Clock (EST) */}
         <Box
           sx={{
             display: { xs: 'none', lg: 'flex' },
             alignItems: 'center',
-            height: 34,
+            height: 32,
             px: 1.2,
             borderRadius: '6px',
             backgroundColor: 'rgba(255, 255, 255, 0.04)',
             border: `1px solid ${VELOUR_TOKENS.borderSubtle}`,
+            flexShrink: 0,
           }}
         >
           <Typography
             className="mono-num"
             sx={{
-              fontSize: 12.5,
+              fontSize: 12,
               fontWeight: 600,
               color: VELOUR_TOKENS.textSecondary,
               fontFamily: VELOUR_TOKENS.fontMono,
