@@ -10,7 +10,7 @@ The user interface follows the **Velour** design system built with React and Mat
 
 - **Frontend**: React 18, TypeScript, Material UI v5, Recharts, Leaflet, React-Leaflet, React Query, Vite
 - **Backend**: FastAPI, Python 3.10+, PyTorch 2.0+, XGBoost, Scikit-learn, SQLAlchemy ORM, Pydantic v2, Passlib (bcrypt), PyJWT, Uvicorn
-- **LLM Reasoning Microservice**: FastAPI + Ollama Gemma2 (`:8001`) with cross-service context aggregation and offline fallback mechanisms.
+- **LLM Reasoning Microservice**: FastAPI + Ollama Gemma2 (`:8001`) with cross-service context aggregation and offline fallback mechanisms..
 - **AI / ML Layer & Adapter Architecture**: 
   - **Trip Duration Intelligence (XGBoost V3)**: Processes 44 spatial features via dynamic Leaflet route picker and returns accurate ETA predictions (`POST /api/driver/trip-duration`).
   - **Demand Clustering Engine (HDBSCAN Model)**: Parses spatial clusters and zone data to calculate live demand scores, dynamic surge multipliers, trend indicators, and spatial nearest-zone predictions across NYC clusters (`GET /api/demand-zones`).
